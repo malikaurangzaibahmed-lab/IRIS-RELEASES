@@ -1,0 +1,66 @@
+name: LOS SANTOS — Build and deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'games/los-santos-source-0.6.0.zip'
+      - '.github/workflows/los-santos-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Enable GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Extract game source
+        run: |
+          test -f games/los-santos-source-0.6.0.zip
+          mkdir -p "$RUNNER_TEMP/los-santos-source"
+          unzip -q games/los-santos-source-0.6.0.zip -d "$RUNNER_TEMP/los-santos-source"
+          test -f "$RUNNER_TEMP/los-santos-source/los-santos/package.json"
+
+      - name: Install dependencies
+        working-directory: ${{ runner.temp }}/los-santos-source/los-santos
+        run: npm install
+
+      - name: Run automated checks
+        working-directory: ${{ runner.temp }}/los-santos-source/los-santos
+        run: npm test
+
+      - name: Build production site
+        working-directory: ${{ runner.temp }}/los-santos-source/los-santos
+        run: npm run build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/los-santos-source/los-santos/dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
