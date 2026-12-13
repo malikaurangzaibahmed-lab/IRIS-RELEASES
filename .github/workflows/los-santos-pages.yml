@@ -32,10 +32,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Enable GitHub Pages
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Extract game source
         run: |
